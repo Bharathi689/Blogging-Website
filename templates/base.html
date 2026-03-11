@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Blogosphere{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    :root {
+      --ink: #0d0d0d;
+      --paper: #faf8f3;
+      --cream: #f2ede3;
+      --accent: #c8392b;
+      --gold: #d4a017;
+      --muted: #8a8070;
+      --border: #e0d8cc;
+      --card: #ffffff;
+      --text-post: #2563eb;
+      --video-post: #dc2626;
+      --audio-post: #7c3aed;
+      --image-post: #059669;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); min-height:100vh; }
+
+    /* NAV */
+    nav {
+      background:var(--ink); color:#fff; padding:0 2rem;
+      display:flex; align-items:center; justify-content:space-between;
+      height:64px; position:sticky; top:0; z-index:100;
+      border-bottom:3px solid var(--accent);
+    }
+    .nav-brand {
+      font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:900;
+      color:#fff; text-decoration:none; letter-spacing:-0.5px;
+    }
+    .nav-brand span { color:var(--accent); }
+    .nav-links { display:flex; align-items:center; gap:1.5rem; }
+    .nav-links a {
+      color:rgba(255,255,255,0.8); text-decoration:none; font-size:0.9rem;
+      font-weight:500; transition:color 0.2s; display:flex; align-items:center; gap:0.4rem;
+    }
+    .nav-links a:hover { color:#fff; }
+    .btn-nav {
+      background:var(--accent); color:#fff !important; padding:0.4rem 1.1rem;
+      border-radius:4px; font-weight:600 !important;
+    }
+    .btn-nav:hover { background:#a82d22 !important; }
+
+    /* FLASH */
+    .flashes { position:fixed; top:72px; right:1.5rem; z-index:200; width:320px; }
+    .flash {
+      padding:0.85rem 1.2rem; margin-bottom:0.5rem; border-radius:6px;
+      font-size:0.88rem; font-weight:500; display:flex; align-items:center;
+      gap:0.6rem; box-shadow:0 4px 20px rgba(0,0,0,0.15);
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+    .flash.success { background:#ecfdf5; color:#065f46; border-left:4px solid #10b981; }
+    .flash.error   { background:#fef2f2; color:#991b1b; border-left:4px solid var(--accent); }
+    .flash.info    { background:#eff6ff; color:#1e40af; border-left:4px solid #3b82f6; }
+    .flash-close { margin-left:auto; cursor:pointer; opacity:0.6; }
+    .flash-close:hover { opacity:1; }
+
+    /* BUTTONS */
+    .btn {
+      display:inline-flex; align-items:center; gap:0.4rem;
+      padding:0.6rem 1.4rem; border-radius:5px; font-size:0.88rem;
+      font-weight:600; text-decoration:none; cursor:pointer;
+      border:none; transition:all 0.2s; font-family:'DM Sans',sans-serif;
+    }
+    .btn-primary { background:var(--ink); color:#fff; }
+    .btn-primary:hover { background:#333; }
+    .btn-accent { background:var(--accent); color:#fff; }
+    .btn-accent:hover { background:#a82d22; }
+    .btn-outline { background:transparent; border:2px solid var(--ink); color:var(--ink); }
+    .btn-outline:hover { background:var(--ink); color:#fff; }
+    .btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+    .btn-ghost:hover { border-color:var(--ink); color:var(--ink); }
+    .btn-danger { background:#fef2f2; color:#dc2626; border:1px solid #fecaca; }
+    .btn-danger:hover { background:#dc2626; color:#fff; }
+    .btn-sm { padding:0.35rem 0.9rem; font-size:0.8rem; }
+
+    /* BADGE */
+    .badge {
+      display:inline-flex; align-items:center; gap:0.3rem;
+      padding:0.2rem 0.65rem; border-radius:20px; font-size:0.75rem; font-weight:600;
+    }
+    .badge-text  { background:#dbeafe; color:var(--text-post); }
+    .badge-video { background:#fee2e2; color:var(--video-post); }
+    .badge-audio { background:#ede9fe; color:var(--audio-post); }
+    .badge-image { background:#d1fae5; color:var(--image-post); }
+
+    /* CARD */
+    .card {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:8px; overflow:hidden; transition:box-shadow 0.2s, transform 0.2s;
+    }
+    .card:hover { box-shadow:0 8px 32px rgba(0,0,0,0.10); transform:translateY(-2px); }
+
+    /* FORM */
+    .form-group { margin-bottom:1.25rem; }
+    .form-group label { display:block; font-size:0.85rem; font-weight:600; margin-bottom:0.4rem; color:var(--ink); }
+    .form-control {
+      width:100%; padding:0.7rem 1rem; border:1.5px solid var(--border);
+      border-radius:5px; font-size:0.9rem; font-family:'DM Sans',sans-serif;
+      background:#fff; color:var(--ink); transition:border-color 0.2s;
+    }
+    .form-control:focus { outline:none; border-color:var(--ink); }
+    textarea.form-control { resize:vertical; min-height:120px; }
+
+    /* FOOTER */
+    footer {
+      background:var(--ink); color:rgba(255,255,255,0.6); text-align:center;
+      padding:1.5rem; font-size:0.83rem; margin-top:4rem;
+    }
+    footer span { color:var(--accent); }
+
+    /* CONTAINER */
+    .container { max-width:1100px; margin:0 auto; padding:0 1.5rem; }
+    .page-header { padding:3rem 0 2rem; border-bottom:1px solid var(--border); margin-bottom:2.5rem; }
+    .page-header h1 { font-family:'Playfair Display',serif; font-size:2.2rem; font-weight:900; }
+    .page-header p { color:var(--muted); margin-top:0.4rem; }
+
+    /* POST TYPE ICON COLORS */
+    .icon-text  { color:var(--text-post); }
+    .icon-video { color:var(--video-post); }
+    .icon-audio { color:var(--audio-post); }
+    .icon-image { color:var(--image-post); }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<nav>
+  <a href="{{ url_for('index') }}" class="nav-brand">Blog<span>o</span>sphere</a>
+  <div class="nav-links">
+    <a href="{{ url_for('explore') }}"><i class="fa fa-compass"></i> Explore</a>
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('dashboard') }}"><i class="fa fa-gauge"></i> Dashboard</a>
+      <a href="{{ url_for('create_post') }}" class="btn-nav"><i class="fa fa-plus"></i> New Post</a>
+      <a href="{{ url_for('profile', username=current_user.username) }}"><i class="fa fa-user"></i> {{ current_user.username }}</a>
+      <a href="{{ url_for('logout') }}"><i class="fa fa-right-from-bracket"></i></a>
+    {% else %}
+      <a href="{{ url_for('login') }}">Login</a>
+      <a href="{{ url_for('register') }}" class="btn-nav">Join Free</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flashes">
+      {% for cat,msg in messages %}
+        <div class="flash {{ cat }}">
+          <i class="fa {% if cat=='success' %}fa-check-circle{% elif cat=='error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+          {{ msg }}
+          <span class="flash-close" onclick="this.parentElement.remove()"><i class="fa fa-xmark"></i></span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+<footer>
+  <p>© 2024 <span>Blogosphere</span> — Write. Share. Inspire.</p>
+</footer>
+<script>
+  setTimeout(()=>{ document.querySelectorAll('.flash').forEach(f=>f.remove()) }, 4000);
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% block title %}{% if post %}Edit Post{% else %}New Post{% endif %} — Blogosphere{% endblock %}
+{% block extra_head %}
+<style>
+.create-page { padding:2.5rem 0 4rem; }
+.create-header { margin-bottom:2rem; }
+.create-header h1 { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; }
+.create-header p { color:var(--muted); margin-top:0.3rem; }
+.create-grid { display:grid; grid-template-columns:1fr 300px; gap:2rem; align-items:start; }
+.create-main { background:#fff; border:1px solid var(--border); border-radius:10px; padding:2rem; }
+.create-sidebar {}
+.sidebar-card { background:#fff; border:1px solid var(--border); border-radius:10px; padding:1.4rem; margin-bottom:1.2rem; }
+.sidebar-card h3 { font-size:0.88rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--muted); margin-bottom:1rem; }
+
+/* TYPE SELECTOR */
+.type-selector { display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; }
+.type-option { display:none; }
+.type-label {
+  display:flex; flex-direction:column; align-items:center; gap:0.4rem;
+  padding:0.9rem 0.5rem; border:2px solid var(--border); border-radius:7px;
+  cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--muted);
+  transition:all 0.2s; text-align:center;
+}
+.type-label i { font-size:1.4rem; }
+.type-option:checked + .type-label { border-color:var(--ink); color:var(--ink); background:var(--cream); }
+.type-option[value="text"]:checked + .type-label { border-color:var(--text-post); color:var(--text-post); background:#dbeafe22; }
+.type-option[value="video"]:checked + .type-label { border-color:var(--video-post); color:var(--video-post); background:#fee2e222; }
+.type-option[value="audio"]:checked + .type-label { border-color:var(--audio-post); color:var(--audio-post); background:#ede9fe22; }
+.type-option[value="image"]:checked + .type-label { border-color:var(--image-post); color:var(--image-post); background:#d1fae522; }
+
+/* MEDIA ZONES */
+.media-zone { display:none; }
+.media-zone.active { display:block; }
+.upload-area {
+  border:2px dashed var(--border); border-radius:8px; padding:2rem; text-align:center;
+  background:var(--paper); color:var(--muted); cursor:pointer; transition:all 0.2s;
+  position:relative;
+}
+.upload-area:hover { border-color:var(--ink); background:var(--cream); color:var(--ink); }
+.upload-area i { font-size:2rem; display:block; margin-bottom:0.5rem; }
+.upload-area input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.upload-area p { font-size:0.85rem; font-weight:500; margin:0; }
+.upload-area small { font-size:0.75rem; opacity:0.7; }
+.toggle-wrap { display:flex; align-items:center; justify-content:space-between; }
+.toggle { position:relative; display:inline-block; width:44px; height:24px; }
+.toggle input { opacity:0; width:0; height:0; }
+.toggle-slider { position:absolute; inset:0; background:var(--border); border-radius:24px; cursor:pointer; transition:0.2s; }
+.toggle-slider::before { content:''; position:absolute; width:18px; height:18px; bottom:3px; left:3px; background:#fff; border-radius:50%; transition:0.2s; }
+.toggle input:checked + .toggle-slider { background:var(--ink); }
+.toggle input:checked + .toggle-slider::before { transform:translateX(20px); }
+
+@media(max-width:768px) { .create-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container create-page">
+  <div class="create-header">
+    <h1>{% if post %}<i class="fa fa-pen"></i> Edit Post{% else %}<i class="fa fa-plus"></i> Create New Post{% endif %}</h1>
+    <p>{% if post %}Update your post details below.{% else %}Share your story, video, audio, or image with the world.{% endif %}</p>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" id="postForm">
+  <div class="create-grid">
+    <!-- MAIN -->
+    <div class="create-main">
+      <div class="form-group">
+        <label>Post Title *</label>
+        <input name="title" class="form-control" style="font-size:1.1rem;font-weight:600" placeholder="Give your post a compelling title…" required value="{{ post.title if post else '' }}">
+      </div>
+      <div class="form-group">
+        <label>Content *</label>
+        <textarea name="content" class="form-control" style="min-height:220px" placeholder="Write your content here…" required>{{ post.content if post else '' }}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Tags <small style="color:var(--muted)">(comma separated)</small></label>
+        <input name="tags" class="form-control" placeholder="e.g. tech, travel, lifestyle" value="{{ post.tags if post else '' }}">
+      </div>
+
+      <!-- Media upload zones -->
+      {% if not post %}
+      <div id="zone-video" class="media-zone">
+        <div class="form-group">
+          <label><i class="fa fa-video icon-video"></i> Upload Video</label>
+          <div class="upload-area">
+            <i class="fa fa-cloud-arrow-up"></i>
+            <p>Click or drag video here</p>
+            <small>MP4, WebM, OGG, MOV — max 100MB</small>
+            <input type="file" name="video_file" accept="video/*">
+          </div>
+        </div>
+      </div>
+      <div id="zone-audio" class="media-zone">
+        <div class="form-group">
+          <label><i class="fa fa-music icon-audio"></i> Upload Audio</label>
+          <div class="upload-area">
+            <i class="fa fa-cloud-arrow-up"></i>
+            <p>Click or drag audio here</p>
+            <small>MP3, WAV, OGG, AAC, M4A — max 100MB</small>
+            <input type="file" name="audio_file" accept="audio/*">
+          </div>
+        </div>
+      </div>
+      <div id="zone-image" class="media-zone">
+        <div class="form-group">
+          <label><i class="fa fa-image icon-image"></i> Upload Image</label>
+          <div class="upload-area">
+            <i class="fa fa-cloud-arrow-up"></i>
+            <p>Click or drag image here</p>
+            <small>PNG, JPG, GIF, WebP — max 100MB</small>
+            <input type="file" name="image_file" accept="image/*">
+          </div>
+        </div>
+      </div>
+      <div id="zone-thumbnail" class="media-zone active">
+        <div class="form-group">
+          <label><i class="fa fa-image"></i> Thumbnail (optional)</label>
+          <div class="upload-area">
+            <i class="fa fa-cloud-arrow-up"></i>
+            <p>Optional thumbnail image</p>
+            <small>PNG, JPG, GIF, WebP</small>
+            <input type="file" name="thumbnail" accept="image/*">
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="create-sidebar">
+      {% if not post %}
+      <div class="sidebar-card">
+        <h3>Post Type</h3>
+        <div class="type-selector">
+          <input type="radio" name="post_type" value="text" id="type-text" class="type-option" checked>
+          <label for="type-text" class="type-label"><i class="fa fa-file-text"></i> Text</label>
+          <input type="radio" name="post_type" value="video" id="type-video" class="type-option">
+          <label for="type-video" class="type-label"><i class="fa fa-video"></i> Video</label>
+          <input type="radio" name="post_type" value="audio" id="type-audio" class="type-option">
+          <label for="type-audio" class="type-label"><i class="fa fa-headphones"></i> Audio</label>
+          <input type="radio" name="post_type" value="image" id="type-image" class="type-option">
+          <label for="type-image" class="type-label"><i class="fa fa-image"></i> Image</label>
+        </div>
+      </div>
+      {% else %}
+      <input type="hidden" name="post_type" value="{{ post.post_type }}">
+      {% endif %}
+
+      <div class="sidebar-card">
+        <h3>Publish Settings</h3>
+        <div class="toggle-wrap">
+          <span style="font-size:0.88rem;font-weight:600">Publish immediately</span>
+          <label class="toggle">
+            <input type="checkbox" name="published" {% if not post or post.published %}checked{% endif %}>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-top:0.5rem">Toggle off to save as draft.</p>
+      </div>
+
+      <div style="display:flex;gap:0.6rem">
+        <button type="submit" class="btn btn-accent" style="flex:1;justify-content:center">
+          <i class="fa fa-{% if post %}save{% else %}paper-plane{% endif %}"></i>
+          {% if post %}Update{% else %}Publish{% endif %}
+        </button>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </div>
+  </div>
+  </form>
+</div>
+
+<script>
+const typeInputs = document.querySelectorAll('input[name="post_type"]');
+function updateZones() {
+  const val = document.querySelector('input[name="post_type"]:checked')?.value || 'text';
+  ['video','audio','image'].forEach(t => {
+    const z = document.getElementById('zone-'+t);
+    if(z) z.classList.toggle('active', val === t);
+  });
+  const thumb = document.getElementById('zone-thumbnail');
+  if(thumb) thumb.classList.toggle('active', val === 'text');
+}
+typeInputs.forEach(i => i.addEventListener('change', updateZones));
+updateZones();
+
+// Show filename on upload
+document.querySelectorAll('.upload-area input[type=file]').forEach(inp => {
+  inp.addEventListener('change', function() {
+    const p = this.closest('.upload-area').querySelector('p');
+    if(this.files[0]) p.textContent = '✅ ' + this.files[0].name;
+  });
+});
+</script>
+{% endblock %}

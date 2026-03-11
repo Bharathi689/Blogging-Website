@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — Blogosphere{% endblock %}
+{% block extra_head %}
+<style>
+.dashboard { padding:2.5rem 0 4rem; }
+.dash-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:2.5rem; flex-wrap:wrap; gap:1rem; }
+.dash-header h1 { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; }
+.dash-header p { color:var(--muted); margin-top:0.2rem; font-size:0.9rem; }
+
+/* STATS */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:1rem; margin-bottom:2.5rem; }
+.stat-card { background:#fff; border:1px solid var(--border); border-radius:8px; padding:1.2rem 1.4rem; }
+.stat-card .stat-label { font-size:0.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+.stat-card .stat-value { font-family:'Playfair Display',serif; font-size:2.2rem; font-weight:900; margin:0.2rem 0; }
+.stat-card .stat-icon { font-size:1.4rem; float:right; margin-top:-2.5rem; opacity:0.15; }
+.stat-total { border-top:3px solid var(--ink); }
+.stat-views { border-top:3px solid #3b82f6; }
+.stat-likes { border-top:3px solid var(--accent); }
+.stat-comments { border-top:3px solid #10b981; }
+
+/* TYPE BREAKDOWN */
+.type-row { display:flex; gap:0.6rem; margin-bottom:2rem; flex-wrap:wrap; }
+.type-chip { display:flex; align-items:center; gap:0.4rem; padding:0.4rem 1rem; border-radius:20px; font-size:0.82rem; font-weight:600; border:1px solid; }
+
+/* POSTS TABLE */
+.posts-section h2 { font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:800; margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem; }
+.posts-table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.posts-table th { background:var(--cream); font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--muted); padding:0.75rem 1.2rem; text-align:left; border-bottom:1px solid var(--border); }
+.posts-table td { padding:0.9rem 1.2rem; border-bottom:1px solid var(--border); font-size:0.88rem; vertical-align:middle; }
+.posts-table tr:last-child td { border-bottom:none; }
+.posts-table tr:hover td { background:var(--paper); }
+.post-title-cell { font-weight:600; max-width:260px; }
+.post-title-cell a { color:var(--ink); text-decoration:none; }
+.post-title-cell a:hover { color:var(--accent); }
+.actions { display:flex; gap:0.4rem; }
+.status-dot { display:inline-block; width:8px; height:8px; border-radius:50%; }
+.status-pub { background:#10b981; }
+.status-draft { background:var(--muted); }
+.empty-dash { text-align:center; padding:4rem 2rem; color:var(--muted); }
+.empty-dash i { font-size:3rem; display:block; margin-bottom:1rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container dashboard">
+  <div class="dash-header">
+    <div>
+      <h1>Welcome back, {{ current_user.username }} 👋</h1>
+      <p>Manage your posts, track engagement, and keep writing.</p>
+    </div>
+    <a href="{{ url_for('create_post') }}" class="btn btn-accent"><i class="fa fa-plus"></i> New Post</a>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card stat-total">
+      <div class="stat-label">Total Posts</div>
+      <div class="stat-value">{{ stats.total_posts }}</div>
+      <div class="stat-icon"><i class="fa fa-newspaper"></i></div>
+    </div>
+    <div class="stat-card stat-views">
+      <div class="stat-label">Total Views</div>
+      <div class="stat-value">{{ stats.total_views }}</div>
+      <div class="stat-icon"><i class="fa fa-eye"></i></div>
+    </div>
+    <div class="stat-card stat-likes">
+      <div class="stat-label">Total Likes</div>
+      <div class="stat-value">{{ stats.total_likes }}</div>
+      <div class="stat-icon"><i class="fa fa-heart"></i></div>
+    </div>
+    <div class="stat-card stat-comments">
+      <div class="stat-label">Comments</div>
+      <div class="stat-value">{{ stats.total_comments }}</div>
+      <div class="stat-icon"><i class="fa fa-comments"></i></div>
+    </div>
+  </div>
+
+  <!-- Type breakdown -->
+  <div class="type-row">
+    <div class="type-chip" style="background:#dbeafe;color:var(--text-post);border-color:#bfdbfe">
+      <i class="fa fa-file-text"></i> {{ stats.text_posts }} Text
+    </div>
+    <div class="type-chip" style="background:#fee2e2;color:var(--video-post);border-color:#fecaca">
+      <i class="fa fa-video"></i> {{ stats.video_posts }} Video
+    </div>
+    <div class="type-chip" style="background:#ede9fe;color:var(--audio-post);border-color:#ddd6fe">
+      <i class="fa fa-music"></i> {{ stats.audio_posts }} Audio
+    </div>
+    <div class="type-chip" style="background:#d1fae5;color:var(--image-post);border-color:#a7f3d0">
+      <i class="fa fa-image"></i> {{ stats.image_posts }} Image
+    </div>
+  </div>
+
+  <!-- Posts Table -->
+  <div class="posts-section">
+    <h2><i class="fa fa-list"></i> Your Posts</h2>
+    {% if posts %}
+    <table class="posts-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Views</th>
+          <th>Likes</th>
+          <th>Comments</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in posts %}
+        <tr>
+          <td class="post-title-cell"><a href="{{ url_for('view_post', post_id=post.id) }}">{{ post.title[:50] }}{% if post.title|length > 50 %}…{% endif %}</a></td>
+          <td><span class="badge badge-{{ post.post_type }}">
+            {% if post.post_type=='video' %}<i class="fa fa-video"></i>{% elif post.post_type=='audio' %}<i class="fa fa-music"></i>{% elif post.post_type=='image' %}<i class="fa fa-image"></i>{% else %}<i class="fa fa-file-text"></i>{% endif %}
+            {{ post.post_type.title() }}
+          </span></td>
+          <td><span class="status-dot {% if post.published %}status-pub{% else %}status-draft{% endif %}"></span> {% if post.published %}Published{% else %}Draft{% endif %}</td>
+          <td>{{ post.views }}</td>
+          <td>{{ post.likes }}</td>
+          <td>{{ post.comments|length }}</td>
+          <td style="color:var(--muted);font-size:0.8rem">{{ post.created_at.strftime('%b %d, %Y') }}</td>
+          <td>
+            <div class="actions">
+              <a href="{{ url_for('edit_post', post_id=post.id) }}" class="btn btn-ghost btn-sm"><i class="fa fa-pen"></i></a>
+              <form method="POST" action="{{ url_for('delete_post', post_id=post.id) }}" onsubmit="return confirm('Delete this post?')">
+                <button class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-dash card">
+      <i class="fa fa-pen-to-square"></i>
+      <p style="font-size:1.1rem;font-weight:600;color:var(--ink)">No posts yet</p>
+      <p>Start sharing your ideas with the world!</p>
+      <br>
+      <a href="{{ url_for('create_post') }}" class="btn btn-accent"><i class="fa fa-plus"></i> Create Your First Post</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

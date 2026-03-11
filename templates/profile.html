@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}{{ user.username }}'s Profile — Blogosphere{% endblock %}
+{% block extra_head %}
+<style>
+.profile-page { padding:0 0 4rem; }
+.profile-hero { background:var(--ink); color:#fff; padding:3.5rem 2rem; text-align:center; }
+.avatar-big { width:90px; height:90px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:900; margin:0 auto 1rem; border:4px solid rgba(255,255,255,0.2); }
+.profile-name { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; }
+.profile-bio { color:rgba(255,255,255,0.7); margin-top:0.4rem; }
+.profile-stats { display:flex; gap:2rem; justify-content:center; margin-top:1.5rem; flex-wrap:wrap; }
+.pstat { text-align:center; }
+.pstat-val { font-family:'Playfair Display',serif; font-size:1.8rem; font-weight:900; }
+.pstat-lbl { font-size:0.78rem; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:0.5px; }
+.profile-content { padding:2.5rem 0; }
+.profile-content h2 { font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:800; margin-bottom:1.5rem; }
+.posts-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.2rem; }
+.post-card { text-decoration:none; color:inherit; display:block; }
+.post-card .card-body { padding:1.1rem 1.2rem; }
+.post-card h3 { font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; line-height:1.35; margin-bottom:0.3rem; }
+.post-card p { color:var(--muted); font-size:0.82rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.post-card .card-footer { padding:0.65rem 1.2rem; border-top:1px solid var(--border); font-size:0.77rem; color:var(--muted); display:flex; justify-content:space-between; }
+.card-media { height:140px; background:var(--cream); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.card-media img { width:100%; height:100%; object-fit:cover; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="profile-page">
+  <div class="profile-hero">
+    <div class="avatar-big">{{ user.username[0].upper() }}</div>
+    <div class="profile-name">{{ user.username }}</div>
+    <div class="profile-bio">{{ user.bio or 'Writer on Blogosphere' }}</div>
+    <div class="profile-stats">
+      <div class="pstat"><div class="pstat-val">{{ posts|length }}</div><div class="pstat-lbl">Posts</div></div>
+      <div class="pstat"><div class="pstat-val">{{ posts|sum(attribute='views') }}</div><div class="pstat-lbl">Views</div></div>
+      <div class="pstat"><div class="pstat-val">{{ posts|sum(attribute='likes') }}</div><div class="pstat-lbl">Likes</div></div>
+    </div>
+  </div>
+
+  <div class="container profile-content">
+    <h2><i class="fa fa-newspaper" style="color:var(--accent)"></i> Posts by {{ user.username }}</h2>
+    {% if posts %}
+    <div class="posts-grid">
+      {% for post in posts %}
+      <a href="{{ url_for('view_post', post_id=post.id) }}" class="post-card">
+        <div class="card">
+          <div class="card-media">
+            {% if post.post_type == 'image' and post.media_url %}
+              <img src="{{ url_for('static', filename=post.media_url) }}" alt="">
+            {% elif post.thumbnail %}
+              <img src="{{ url_for('static', filename=post.thumbnail) }}" alt="">
+            {% else %}
+              <span style="font-size:2.5rem">
+                {% if post.post_type=='video' %}<i class="fa fa-video icon-video"></i>
+                {% elif post.post_type=='audio' %}<i class="fa fa-headphones icon-audio"></i>
+                {% elif post.post_type=='image' %}<i class="fa fa-image icon-image"></i>
+                {% else %}<i class="fa fa-newspaper icon-text"></i>{% endif %}
+              </span>
+            {% endif %}
+          </div>
+          <div class="card-body">
+            <span class="badge badge-{{ post.post_type }}" style="margin-bottom:0.4rem;display:inline-flex">{{ post.post_type.title() }}</span>
+            <h3>{{ post.title }}</h3>
+            <p>{{ post.content[:90] }}…</p>
+          </div>
+          <div class="card-footer">
+            <span>{{ post.created_at.strftime('%b %d, %Y') }}</span>
+            <span><i class="fa fa-eye"></i> {{ post.views }}</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:3rem;color:var(--muted)">
+      <i class="fa fa-pen-to-square" style="font-size:2.5rem;display:block;margin-bottom:1rem"></i>
+      <p>No published posts yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
